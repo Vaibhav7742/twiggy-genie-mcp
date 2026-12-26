@@ -8,7 +8,7 @@
     "node": "22.x"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && npm --prefix web run build",
+    "build": "tsc -p tsconfig.json && npm --prefix web run build && node --input-type=module -e \"import fs from 'node:fs'; fs.rmSync('public',{recursive:true,force:true}); fs.cpSync('web/dist','public',{recursive:true});\"",
     "build:server": "tsc -p tsconfig.json",
     "build:web": "npm --prefix web run build",
     "seed": "tsx src/db/seed.ts",

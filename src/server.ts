@@ -78,9 +78,10 @@ export function createApp(options?: {
   // Commerce API + Eval token + Genie chat SSE + Group orders
   app.use("/api", createApiRouter(getBaseUrl));
 
-  // Serve built React frontend in production if present
+  // Serve built React frontend in production if present (Vercel CDN serves public/ directly)
   if (!options?.skipStatic) {
-    const webDist = path.resolve("./web/dist");
+    const publicDir = path.resolve("./public");
+    const webDist = fs.existsSync(publicDir) ? publicDir : path.resolve("./web/dist");
     if (fs.existsSync(webDist)) {
       app.use(express.static(webDist));
       app.get(/^\/(?!api|mcp|health).*/, (_req, res) => {
@@ -110,10 +111,14 @@ export function startServer(port = config.port): Promise<Server> {
   });
 }
 
+const app = createApp({ skipStatic: config.isVercel });
+
 const isMain =
   process.argv[1] &&
   path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
 
-if (isMain) {
+if (isMain && !config.isVercel) {
   void startServer(config.port);
 }
+
+export default app;

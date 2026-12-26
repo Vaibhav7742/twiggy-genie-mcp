@@ -8,3 +8,4 @@ data/twiggy.db-wal
 data/twiggy.db-shm
 data/twiggy_genie_v1.zip
 *.log
+public/

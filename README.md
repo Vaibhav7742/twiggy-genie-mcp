@@ -69,7 +69,7 @@ Copy `.env.example` to `.env`:
 - Optional LLM keys for live Genie tool calling: `GEMINI_API_KEY`, `GROQ_API_KEY`, or `OPENROUTER_API_KEY`.
 
 ### Deploy to Vercel
-This repo includes [`vercel.json`](vercel.json) and [`api/index.ts`](api/index.ts) (Node `22.x`).
+This repo includes [`vercel.json`](vercel.json) and exports the Express app natively from [`src/server.ts`](src/server.ts) (Node `22.x`). During `npm run build`, the Vite bundle is copied into `public/` so Vercel serves static assets from its CDN without internal rewrite conflicts.
 
 1. Push this repo to **GitHub** (public repository).
 2. In Vercel, click **Add New → Project** and import the GitHub repo (framework preset: **Other**; build/output settings are already defined in `vercel.json`).
