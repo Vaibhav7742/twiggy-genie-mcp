@@ -68,6 +68,16 @@ Copy `.env.example` to `.env`:
 - `ORDER_SIM_INTERVAL_MS` (default `4000`, set `0` to disable auto-advance)
 - Optional LLM keys for live Genie tool calling: `GEMINI_API_KEY`, `GROQ_API_KEY`, or `OPENROUTER_API_KEY`.
 
+### Deploy to Vercel
+This repo includes [`vercel.json`](vercel.json) and [`api/index.ts`](api/index.ts) (Node `22.x`).
+
+1. Push this repo to **GitHub** (public repository).
+2. In Vercel, click **Add New → Project** and import the GitHub repo (framework preset: **Other**; build/output settings are already defined in `vercel.json`).
+3. Set environment variable **`JWT_SECRET`** (strong random string, required so tokens stay valid across cold starts). Optionally add `GEMINI_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY`.
+4. Click **Deploy**.
+
+> **Important serverless note:** On Vercel, SQLite runs inside `/tmp/twiggy.db` and auto-seeds on cold start. Because `/tmp` is ephemeral and not shared across concurrent serverless instances, `POST /api/eval/token` → `/mcp` hidden tests are best run against either a **shared external database** (e.g., Postgres/Neon, Supabase, or Turso/libSQL) or a **single persistent container host** (Railway, Render, Fly.io, or Cloud Run). On Vercel, background `setInterval` simulation is disabled (`ORDER_SIM_INTERVAL_MS=0`); use the **Advance** button or `POST /api/orders/:id/advance` to step through order states.
+
 ---
 
 ## Getting a Test Token (Automated Eval Contract)

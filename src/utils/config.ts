@@ -40,10 +40,13 @@ const ephemeralSecret = crypto.randomBytes(32).toString("hex");
 
 export const config = {
   port: Number(process.env.PORT ?? 3000),
-  databasePath: path.resolve(process.env.DATABASE_PATH ?? "./data/twiggy.db"),
+  isVercel: Boolean(process.env.VERCEL),
+  databasePath: path.resolve(
+    process.env.DATABASE_PATH ?? (process.env.VERCEL ? "/tmp/twiggy.db" : "./data/twiggy.db")
+  ),
   datasetDir: path.resolve(process.env.DATASET_DIR ?? "./data/twiggy_genie_v1"),
   jwtSecret: process.env.JWT_SECRET ?? ephemeralSecret,
-  orderSimIntervalMs: Number(process.env.ORDER_SIM_INTERVAL_MS ?? 4000),
+  orderSimIntervalMs: Number(process.env.ORDER_SIM_INTERVAL_MS ?? (process.env.VERCEL ? 0 : 4000)),
   confirmationTtlSeconds: Number(process.env.CONFIRMATION_TTL_SECONDS ?? 600),
   highValueThreshold: Number(process.env.HIGH_VALUE_THRESHOLD ?? 2000),
   deliveryFeeFlat: 35,

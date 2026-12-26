@@ -4,6 +4,9 @@
   "description": "Twiggy Commerce API, Remote Streamable HTTP MCP Server, and Genie Web Agent",
   "type": "module",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json && npm --prefix web run build",
     "build:server": "tsc -p tsconfig.json",

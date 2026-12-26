@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "installCommand": "npm install && npm --prefix web install",
+  "buildCommand": "npm run build",
+  "outputDirectory": "web/dist",
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "{data/twiggy_genie_v1/*.json,dist/**}",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.ts" },
+    { "source": "/mcp", "destination": "/api/index.ts" },
+    { "source": "/health", "destination": "/api/index.ts" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

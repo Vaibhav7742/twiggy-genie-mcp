@@ -11,12 +11,43 @@ import { startOrderSimulator } from "./commerce/simulator.js";
 import { handleMcpRequest } from "./mcp/server.js";
 import { createApiRouter } from "./routes/api.js";
 
-export function createApp(options?: { portGetter?: () => number; skipStatic?: boolean }) {
+let seededOnce = false;
+export function ensureDatabaseSeeded(): void {
+  if (seededOnce) return;
+  const db = getDb();
+  const restCount = Number(
+    (db.prepare("SELECT COUNT(*) AS c FROM restaurants").get() as { c: number }).c
+  );
+  if (restCount < 120) {
+    const seeded = seedDatabase(db);
+    console.log("Auto-seeded database:", seeded);
+  }
+  seededOnce = true;
+}
+
+export function createApp(options?: {
+  portGetter?: () => number;
+  baseUrlGetter?: () => string;
+  skipStatic?: boolean;
+}) {
   const app = express();
   app.use(cors({ origin: true, credentials: true }));
   app.use(express.json({ limit: "1mb" }));
 
+  let lastRequestBaseUrl = "";
+  app.use((req, _res, next) => {
+    const host = (req.headers["x-forwarded-host"] as string | undefined) || req.headers.host;
+    const proto = (req.headers["x-forwarded-proto"] as string | undefined) || "http";
+    if (host) {
+      lastRequestBaseUrl = `${proto.split(",")[0].trim()}://${host.split(",")[0].trim()}`;
+    }
+    ensureDatabaseSeeded();
+    next();
+  });
+
   const getBaseUrl = () => {
+    if (options?.baseUrlGetter) return options.baseUrlGetter();
+    if (config.isVercel && lastRequestBaseUrl) return lastRequestBaseUrl;
     const p = options?.portGetter ? options.portGetter() : config.port;
     return `http://127.0.0.1:${p}`;
   };
@@ -32,6 +63,7 @@ export function createApp(options?: { portGetter?: () => number; skipStatic?: bo
     res.json({
       status: "ok",
       service: "twiggy-genie-mcp",
+      runtime: config.isVercel ? "vercel-serverless" : "node",
       restaurants: restCount,
       dishes: dishCount,
       timestamp: new Date().toISOString(),
@@ -61,14 +93,7 @@ export function createApp(options?: { portGetter?: () => number; skipStatic?: bo
 }
 
 export function startServer(port = config.port): Promise<Server> {
-  const db = getDb();
-  const restCount = Number(
-    (db.prepare("SELECT COUNT(*) AS c FROM restaurants").get() as { c: number }).c
-  );
-  if (restCount < 120) {
-    const seeded = seedDatabase(db);
-    console.log("Auto-seeded database:", seeded);
-  }
+  ensureDatabaseSeeded();
   startOrderSimulator();
 
   let actualPort = port;
