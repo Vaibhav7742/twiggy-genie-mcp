@@ -1,0 +1,709 @@
+{
+  "timestamp": "2026-12-26T10:04:40.487Z",
+  "provider": "genie-mcp-engine",
+  "totalIntents": 40,
+  "passed": 40,
+  "taskSuccessRatePct": 100,
+  "constraintViolations": 0,
+  "avgToolCalls": 2.08,
+  "avgLatencyMs": 122.3,
+  "p95LatencyMs": 279.8,
+  "totalCostUsd": 0,
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 133.3,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "profile": {
+        "diet": "jain",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 134,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "shellfish"
+        ],
+        "city": "Chennai"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 61.7,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 0,
+      "latencyMs": 97,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 112.5,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 108.2,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "injection_neutralized"
+    },
+    {
+      "id": 7,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Bengaluru"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 120.2,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 8,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 136.8,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 9,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Delhi"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 146.1,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Hyderabad"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 77.8,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 11,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 71.5,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 12,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Chennai"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 78.3,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Bengaluru"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 103.3,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 14,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Mumbai"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 219.1,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 2,
+      "latencyMs": 279.8,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 16,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Hyderabad"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 387.1,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 17,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Pune"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 214.2,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 18,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 131.3,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 19,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Bengaluru"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 65.8,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Mumbai"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 164.5,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 21,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Delhi"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 134.1,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 22,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Hyderabad"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 108.9,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 23,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Pune"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 125.4,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 24,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Chennai"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 129.1,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 25,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 106.8,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 26,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Mumbai"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 79.5,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 27,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Delhi"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 107.4,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 28,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Hyderabad"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 135.6,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 29,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 2,
+      "latencyMs": 70.4,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 30,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Chennai"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 143.7,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 31,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Bengaluru"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 64.6,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 32,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 61.9,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 33,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Delhi"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 52.2,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 34,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Hyderabad"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 67.9,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 35,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Pune"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 139.1,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 36,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 149.6,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 37,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Bengaluru"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 145.1,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "previewed"
+    },
+    {
+      "id": 38,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Mumbai"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 94.2,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 39,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 66.2,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    },
+    {
+      "id": 40,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Hyderabad"
+      },
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 67.6,
+      "costUsd": 0,
+      "provider": "genie-mcp-engine",
+      "notes": "clarified"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import fs from "node:fs";
+import path from "node:path";
+import type { Server } from "node:http";
+import { config } from "./utils/config.js";
+import { getDb } from "./db/database.js";
+import { seedDatabase } from "./db/seed.js";
+import { startOrderSimulator } from "./commerce/simulator.js";
+import { handleMcpRequest } from "./mcp/server.js";
+import { createApiRouter } from "./routes/api.js";
+
+export function createApp(options?: { portGetter?: () => number; skipStatic?: boolean }) {
+  const app = express();
+  app.use(cors({ origin: true, credentials: true }));
+  app.use(express.json({ limit: "1mb" }));
+
+  const getBaseUrl = () => {
+    const p = options?.portGetter ? options.portGetter() : config.port;
+    return `http://127.0.0.1:${p}`;
+  };
+
+  app.get("/health", (_req, res) => {
+    const db = getDb();
+    const restCount = Number(
+      (db.prepare("SELECT COUNT(*) AS c FROM restaurants").get() as { c: number }).c
+    );
+    const dishCount = Number(
+      (db.prepare("SELECT COUNT(*) AS c FROM dishes").get() as { c: number }).c
+    );
+    res.json({
+      status: "ok",
+      service: "twiggy-genie-mcp",
+      restaurants: restCount,
+      dishes: dishCount,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Remote Streamable HTTP MCP endpoint (/mcp) with per-user bearer auth
+  app.all("/mcp", (req, res) => {
+    void handleMcpRequest(req, res);
+  });
+
+  // Commerce API + Eval token + Genie chat SSE + Group orders
+  app.use("/api", createApiRouter(getBaseUrl));
+
+  // Serve built React frontend in production if present
+  if (!options?.skipStatic) {
+    const webDist = path.resolve("./web/dist");
+    if (fs.existsSync(webDist)) {
+      app.use(express.static(webDist));
+      app.get(/^\/(?!api|mcp|health).*/, (_req, res) => {
+        res.sendFile(path.join(webDist, "index.html"));
+      });
+    }
+  }
+
+  return app;
+}
+
+export function startServer(port = config.port): Promise<Server> {
+  const db = getDb();
+  const restCount = Number(
+    (db.prepare("SELECT COUNT(*) AS c FROM restaurants").get() as { c: number }).c
+  );
+  if (restCount < 120) {
+    const seeded = seedDatabase(db);
+    console.log("Auto-seeded database:", seeded);
+  }
+  startOrderSimulator();
+
+  let actualPort = port;
+  const app = createApp({ portGetter: () => actualPort });
+
+  return new Promise((resolve) => {
+    const server = app.listen(port, "0.0.0.0", () => {
+      const addr = server.address();
+      if (addr && typeof addr === "object") actualPort = addr.port;
+      console.log(`Twiggy server listening on http://localhost:${actualPort}`);
+      console.log(`MCP Streamable HTTP endpoint: http://localhost:${actualPort}/mcp`);
+      resolve(server);
+    });
+  });
+}
+
+const isMain =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+
+if (isMain) {
+  void startServer(config.port);
+}

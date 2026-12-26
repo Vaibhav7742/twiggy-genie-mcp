@@ -1,0 +1,10 @@
+node_modules/
+web/node_modules/
+dist/
+web/dist/
+.env
+data/twiggy.db
+data/twiggy.db-wal
+data/twiggy.db-shm
+data/twiggy_genie_v1.zip
+*.log
