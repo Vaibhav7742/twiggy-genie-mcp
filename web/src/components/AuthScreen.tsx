@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ShieldCheck, Sparkles } from "lucide-react";
 import { apiRequest, type UserProfile } from "../lib/api";
+import { PasswordField, checkPasswordStrength } from "./PasswordField";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const ALLERGENS = ["peanut", "tree_nut", "shellfish", "dairy", "gluten", "egg", "soy"];
@@ -9,6 +10,7 @@ export function AuthScreen({ onAuth }: { onAuth: (user: UserProfile, token: stri
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [name, setName] = useState("");
   const [city, setCity] = useState("Bengaluru");
   const [diet, setDiet] = useState("veg");
@@ -21,9 +23,23 @@ export function AuthScreen({ onAuth }: { onAuth: (user: UserProfile, token: stri
     setAllergens((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
   };
 
+  const passwordMismatch =
+    mode === "signup" && confirmPassword.length > 0 && confirmPassword !== password;
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (mode === "signup") {
+      const strength = checkPasswordStrength(password);
+      if (!strength.valid) {
+        setError("Please use a stronger password (8+ chars, upper & lowercase, number, and symbol).");
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError("Passwords do not match.");
+        return;
+      }
+    }
     setLoading(true);
     try {
       const payload =
@@ -100,6 +116,7 @@ export function AuthScreen({ onAuth }: { onAuth: (user: UserProfile, token: stri
               onClick={() => {
                 setMode("login");
                 setError("");
+                setConfirmPassword("");
               }}
             >
               Sign in
@@ -137,24 +154,35 @@ export function AuthScreen({ onAuth }: { onAuth: (user: UserProfile, token: stri
                 id="auth-email"
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
               />
             </div>
 
-            <div className="field">
-              <label htmlFor="auth-password">Password</label>
-              <input
-                id="auth-password"
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min 6 characters"
+            <PasswordField
+              id="auth-password"
+              label="Password"
+              value={password}
+              onChange={setPassword}
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              minLength={mode === "login" ? 1 : 8}
+              showStrength={mode === "signup"}
+              placeholder={mode === "login" ? "Enter your password" : "Min 8 chars, Aa, 0-9, symbol"}
+            />
+
+            {mode === "signup" && (
+              <PasswordField
+                id="auth-confirm-password"
+                label="Confirm password"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+                autoComplete="new-password"
+                placeholder="Re-enter your password"
+                errorText={passwordMismatch ? "Passwords do not match." : undefined}
               />
-            </div>
+            )}
 
             {mode === "signup" && (
               <>

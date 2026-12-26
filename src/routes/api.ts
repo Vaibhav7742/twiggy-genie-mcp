@@ -6,6 +6,7 @@ import {
   advanceOrderStatus,
   authenticateUser,
   cancelOrder,
+  changePassword,
   clearCart,
   CommerceError,
   createEvalUserAndToken,
@@ -26,6 +27,7 @@ import {
 } from "../commerce/service.js";
 import { getChatMessages, runGenieTurn } from "../agent/genie.js";
 import {
+  ChangePasswordInputSchema,
   EvalTokenInputSchema,
   LoginInputSchema,
   ProfileUpdateSchema,
@@ -101,6 +103,16 @@ export function createApiRouter(getBaseUrl: () => string): Router {
     try {
       const parsed = LoginInputSchema.parse(req.body ?? {});
       const result = authenticateUser(parsed.email, parsed.password);
+      res.json(result);
+    } catch (err) {
+      handleError(res, err);
+    }
+  });
+
+  router.post("/auth/change-password", requireAuth, (req: AuthenticatedRequest, res) => {
+    try {
+      const parsed = ChangePasswordInputSchema.parse(req.body ?? {});
+      const result = changePassword(req.user!.id, parsed.current_password, parsed.new_password);
       res.json(result);
     } catch (err) {
       handleError(res, err);

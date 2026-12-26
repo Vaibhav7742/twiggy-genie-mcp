@@ -137,9 +137,18 @@ export const EvalTokenInputSchema = z.object({
   name: z.string().optional(),
 });
 
+export const StrongPasswordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(128, "Password must be at most 128 characters")
+  .regex(/[A-Z]/, "Password must include an uppercase letter")
+  .regex(/[a-z]/, "Password must include a lowercase letter")
+  .regex(/\d/, "Password must include a number")
+  .regex(/[^A-Za-z0-9]/, "Password must include a symbol");
+
 export const SignupInputSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(6),
+  password: StrongPasswordSchema,
   name: z.string().min(1).max(80),
   city: z.string().default("Bengaluru"),
   address: z.string().min(3).max(240).optional(),
@@ -151,6 +160,11 @@ export const SignupInputSchema = z.object({
 export const LoginInputSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+});
+
+export const ChangePasswordInputSchema = z.object({
+  current_password: z.string().min(1, "Current password is required"),
+  new_password: StrongPasswordSchema,
 });
 
 export const ProfileUpdateSchema = z.object({

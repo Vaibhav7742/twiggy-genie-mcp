@@ -1,19 +1,99 @@
 import crypto from "node:crypto";
 import { config } from "./config.js";
 
+const SCRYPT_N = 16384;
+const SCRYPT_R = 8;
+const SCRYPT_P = 1;
+const SCRYPT_KEYLEN = 64;
+
+const COMMON_WEAK_PASSWORDS = new Set([
+  "password",
+  "password1",
+  "password123",
+  "password@123",
+  "12345678",
+  "123456789",
+  "qwerty123",
+  "admin123",
+  "welcome123",
+  "letmein123",
+  "twiggy123",
+]);
+
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
-  return `${salt}:${derived}`;
+  const derived = crypto
+    .scryptSync(password, salt, SCRYPT_KEYLEN, { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P })
+    .toString("hex");
+  return `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${salt}$${derived}`;
+}
+
+export function isLegacyPasswordHash(storedHash: string): boolean {
+  return !storedHash.startsWith("scrypt$");
 }
 
 export function verifyPassword(password: string, storedHash: string): boolean {
-  const [salt, keyHex] = storedHash.split(":");
-  if (!salt || !keyHex) return false;
-  const derived = crypto.scryptSync(password, salt, 64);
-  const expected = Buffer.from(keyHex, "hex");
-  if (derived.length !== expected.length) return false;
-  return crypto.timingSafeEqual(derived, expected);
+  if (!storedHash) return false;
+  try {
+    if (storedHash.startsWith("scrypt$")) {
+      const parts = storedHash.split("$");
+      if (parts.length !== 6) return false;
+      const [, nStr, rStr, pStr, salt, keyHex] = parts;
+      const N = Number(nStr);
+      const r = Number(rStr);
+      const p = Number(pStr);
+      if (!salt || !keyHex || !N || !r || !p) return false;
+      const expected = Buffer.from(keyHex, "hex");
+      const derived = crypto.scryptSync(password, salt, expected.length, { N, r, p });
+      if (derived.length !== expected.length) return false;
+      return crypto.timingSafeEqual(derived, expected);
+    }
+    // Legacy <salt>:<hash> format support (upgraded automatically on login).
+    const [salt, keyHex] = storedHash.split(":");
+    if (!salt || !keyHex) return false;
+    const expected = Buffer.from(keyHex, "hex");
+    const derived = crypto.scryptSync(password, salt, expected.length);
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
+export interface PasswordStrengthResult {
+  score: number; // 0..4
+  label: "Weak" | "Fair" | "Good" | "Strong";
+  valid: boolean;
+  issues: string[];
+}
+
+export function evaluatePasswordStrength(password: string): PasswordStrengthResult {
+  const issues: string[] = [];
+  const hasMinLen = password.length >= 8;
+  const hasUpper = /[A-Z]/.test(password);
+  const hasLower = /[a-z]/.test(password);
+  const hasNumber = /\d/.test(password);
+  const hasSymbol = /[^A-Za-z0-9]/.test(password);
+  const isCommon = COMMON_WEAK_PASSWORDS.has(password.toLowerCase());
+
+  if (!hasMinLen) issues.push("at least 8 characters");
+  if (!hasUpper) issues.push("an uppercase letter");
+  if (!hasLower) issues.push("a lowercase letter");
+  if (!hasNumber) issues.push("a number");
+  if (!hasSymbol) issues.push("a symbol");
+  if (isCommon) issues.push("not a common password");
+
+  let score = 0;
+  if (hasMinLen) score += 1;
+  if (hasUpper && hasLower) score += 1;
+  if (hasNumber) score += 1;
+  if (hasSymbol && !isCommon) score += 1;
+  if (isCommon) score = Math.min(score, 1);
+
+  const label: PasswordStrengthResult["label"] =
+    score >= 4 ? "Strong" : score === 3 ? "Good" : score === 2 ? "Fair" : "Weak";
+
+  return { score, label, valid: issues.length === 0, issues };
 }
 
 export function generateId(prefix: string): string {

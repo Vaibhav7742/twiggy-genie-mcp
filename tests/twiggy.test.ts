@@ -292,4 +292,104 @@ describe("Twiggy Commerce API + MCP Server + Guardrails", () => {
     assert.equal(joined.item_count, 2);
     assert.ok(joined.subtotal > 0);
   });
+
+  it("enforces strong password rules, versioned scrypt hashing, change-password, and login throttle", async () => {
+    // Reject weak password on signup.
+    const weak = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "pwtest@twiggy.in",
+        password: "password123",
+        name: "PW Tester",
+        city: "Bengaluru",
+        diet: "veg",
+        allergens: [],
+        budget: 500,
+      }),
+    });
+    assert.equal(weak.status, 400);
+
+    // Succeed with strong password and verify versioned scrypt hash.
+    const strong = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "pwtest@twiggy.in",
+        password: "SpicyDosa#2026",
+        name: "PW Tester",
+        city: "Bengaluru",
+        diet: "veg",
+        allergens: [],
+        budget: 500,
+      }),
+    });
+    assert.equal(strong.status, 201);
+    const { token } = (await strong.json()) as { token: string };
+
+    const db = getDb(tmpDb);
+    const userRow = db
+      .prepare("SELECT password_hash FROM users WHERE email = ?")
+      .get("pwtest@twiggy.in") as { password_hash: string };
+    assert.ok(userRow.password_hash.startsWith("scrypt$16384$8$1$"));
+
+    // Reject wrong current password.
+    const badCurr = await fetch(`${baseUrl}/api/auth/change-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        current_password: "WrongPassword#1",
+        new_password: "NewDosa#2027",
+      }),
+    });
+    assert.equal(badCurr.status, 401);
+
+    // Reject reusing same password.
+    const reused = await fetch(`${baseUrl}/api/auth/change-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        current_password: "SpicyDosa#2026",
+        new_password: "SpicyDosa#2026",
+      }),
+    });
+    assert.equal(reused.status, 400);
+
+    // Accept valid new password and invalidate old password.
+    const changed = await fetch(`${baseUrl}/api/auth/change-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        current_password: "SpicyDosa#2026",
+        new_password: "NewDosa#2027",
+      }),
+    });
+    assert.equal(changed.status, 200);
+
+    const oldLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "pwtest@twiggy.in", password: "SpicyDosa#2026" }),
+    });
+    assert.equal(oldLogin.status, 401);
+
+    const newLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "pwtest@twiggy.in", password: "NewDosa#2027" }),
+    });
+    assert.equal(newLogin.status, 200);
+
+    // Verify brute-force throttle kicks in after 10 failed attempts.
+    let status = 401;
+    for (let i = 0; i < 11; i++) {
+      const attempt = await fetch(`${baseUrl}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "throttle@twiggy.in", password: "bad" }),
+      });
+      status = attempt.status;
+    }
+    assert.equal(status, 429);
+  });
 });

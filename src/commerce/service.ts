@@ -13,7 +13,15 @@ import type {
 } from "../types.js";
 import { ORDER_LIFECYCLE } from "../types.js";
 import { config, resolveCity } from "../utils/config.js";
-import { generateId, hashPassword, sha256, signToken, verifyPassword } from "../utils/crypto.js";
+import {
+  evaluatePasswordStrength,
+  generateId,
+  hashPassword,
+  isLegacyPasswordHash,
+  sha256,
+  signToken,
+  verifyPassword,
+} from "../utils/crypto.js";
 import { estimateEtaMinutes } from "../utils/geo.js";
 import {
   checkAllergenSafety,
@@ -132,6 +140,18 @@ export function createUser(
   const id = generateId(input.isEval ? "eval" : "usr");
   const now = new Date().toISOString();
 
+  if (!input.isEval) {
+    const strength = evaluatePasswordStrength(input.password);
+    if (!strength.valid) {
+      throw new CommerceError(
+        "WEAK_PASSWORD",
+        `Password is too weak. Please include ${strength.issues.join(", ")}.`,
+        400,
+        { issues: strength.issues }
+      );
+    }
+  }
+
   db.prepare(`
     INSERT INTO users (id, email, password_hash, name, city, address, lat, lng, diet, allergens_json, budget, is_eval, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -184,18 +204,100 @@ export function createEvalUserAndToken(
   );
 }
 
+const LOGIN_WINDOW_MS = 60_000;
+const MAX_FAILED_LOGINS = 10;
+const failedLoginBuckets = new Map<string, { count: number; resetAt: number }>();
+const DUMMY_PASSWORD_HASH = hashPassword("DummyTimingSafe#2026!");
+
+function checkLoginThrottle(emailKey: string): void {
+  const bucket = failedLoginBuckets.get(emailKey);
+  if (!bucket) return;
+  if (Date.now() > bucket.resetAt) {
+    failedLoginBuckets.delete(emailKey);
+    return;
+  }
+  if (bucket.count >= MAX_FAILED_LOGINS) {
+    const retrySec = Math.max(1, Math.ceil((bucket.resetAt - Date.now()) / 1000));
+    throw new CommerceError(
+      "TOO_MANY_ATTEMPTS",
+      `Too many failed login attempts. Try again in ${retrySec}s.`,
+      429
+    );
+  }
+}
+
+function recordFailedLogin(emailKey: string): void {
+  const now = Date.now();
+  const bucket = failedLoginBuckets.get(emailKey);
+  if (!bucket || now > bucket.resetAt) {
+    failedLoginBuckets.set(emailKey, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
+  } else {
+    bucket.count += 1;
+  }
+}
+
 export function authenticateUser(
   email: string,
   password: string,
   db: DatabaseSync = getDb()
 ): { user: UserProfile; token: string } {
-  const row = db.prepare("SELECT * FROM users WHERE email = ?").get(email.trim().toLowerCase());
-  if (!row || !verifyPassword(password, String(row.password_hash))) {
+  const normalizedEmail = email.trim().toLowerCase();
+  checkLoginThrottle(normalizedEmail);
+
+  const row = db.prepare("SELECT * FROM users WHERE email = ?").get(normalizedEmail);
+  const storedHash = row ? String(row.password_hash) : DUMMY_PASSWORD_HASH;
+  const ok = verifyPassword(password, storedHash);
+  if (!row || !ok) {
+    recordFailedLogin(normalizedEmail);
     throw new CommerceError("INVALID_CREDENTIALS", "Invalid email or password.", 401);
   }
+
+  failedLoginBuckets.delete(normalizedEmail);
+  // Silently upgrade legacy hashes to versioned scrypt parameters.
+  if (isLegacyPasswordHash(storedHash)) {
+    db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(
+      hashPassword(password),
+      String(row.id)
+    );
+  }
+
   const user = mapUserRow(row);
   const token = signToken({ sub: user.id, email: user.email, isEval: user.is_eval });
   return { user, token };
+}
+
+export function changePassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+  db: DatabaseSync = getDb()
+): { ok: true } {
+  const row = db.prepare("SELECT id, password_hash FROM users WHERE id = ?").get(userId);
+  if (!row) {
+    throw new CommerceError("USER_NOT_FOUND", "User not found.", 404);
+  }
+  if (!verifyPassword(currentPassword, String(row.password_hash))) {
+    throw new CommerceError("INVALID_PASSWORD", "Current password is incorrect.", 401);
+  }
+  if (currentPassword === newPassword) {
+    throw new CommerceError(
+      "PASSWORD_REUSED",
+      "New password must be different from your current password.",
+      400
+    );
+  }
+  const strength = evaluatePasswordStrength(newPassword);
+  if (!strength.valid) {
+    throw new CommerceError(
+      "WEAK_PASSWORD",
+      `Password is too weak. Please include ${strength.issues.join(", ")}.`,
+      400,
+      { issues: strength.issues }
+    );
+  }
+  db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(newPassword), userId);
+  logSecurityEvent(db, userId, "PASSWORD_CHANGED", "User updated account password.");
+  return { ok: true };
 }
 
 export function updateUserProfile(
