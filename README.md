@@ -112,11 +112,11 @@ Response (`201 Created`):
 
 ## Testing & M6 Evaluation Results
 
-Run automated integration tests (covers MCP SDK client, 401 auth, all 8 tools, allergen/diet/closed blocks, prompt-injection sanitization, confirmation replay/isolation/expiry, ₹2,000 double confirm, order lifecycle, multi-turn Genie chat, and group orders):
+Run automated integration tests (covers MCP SDK client, 401 auth, all 8 tools, allergen/diet/closed blocks, prompt-injection sanitization, confirmation replay/isolation/expiry, ₹2,000 double confirm, order lifecycle, multi-turn Genie chat, group orders, and password policy/versioned `scrypt`/change-password/`429` throttle):
 
 ```bash
 npm test
-# tests 6 | pass 6 | fail 0
+# tests 7 | pass 7 | fail 0
 ```
 
 Run the M6 evaluation script across all 40 sample intents (`evals/latest_report.json`):
@@ -138,3 +138,42 @@ npm run eval
 - **Fix:** Added strict `\b` word boundary, excluded prepositions/time/price units from restaurant name matching, and enforced a fee-inclusive dish cap (`(maxPrice - 35) / 1.05` when subtotal < ₹499). Re-running all 40 intents achieved **40/40 (100%)** with **0 constraint violations**.
 
 *(When a live LLM key such as `GEMINI_API_KEY` or `GROQ_API_KEY` is configured, `npm run eval` also reports token-based cost.)*
+
+---
+
+## Feature Status
+
+| ID | Requirement | Status | Verification |
+| --- | --- | :---: | --- |
+| **M1** | Auth & profile (diet, allergens, budget, city, address), per-user isolation, hardened passwords | Done | `npm test` + live UI |
+| **M2** | Commerce API (filters, Haversine ETA, closed-restaurant block, order lifecycle simulator) | Done | `npm test` + live UI |
+| **M3** | Remote Streamable HTTP MCP server at `/mcp`, 8 Zod-typed tools, Bearer auth, `confirmation_id` | Done | Real MCP SDK client test |
+| **M4** | Genie web agent (multi-turn edits, clarifying questions, preview + `"yes"` confirm) | Done | `npm test` + `npm run eval` |
+| **M5** | Code-level guardrails (allergens, diet, closed restaurant, `> ₹2,000` double confirm, prompt injections) | Done | `npm test` + `R007` UI check |
+| **M6** | Reproducible eval script across ≥25 intents (all 40 run) with honest numbers | Done | `evals/latest_report.json` |
+| **G1** | Streaming SSE replies with expandable MCP tool-call trace | Done | Live browser check |
+| **G2** | Preference memory from past delivered orders (*"Reorder usual"*) | Done | Seeded demo order history |
+| **G3** | Live order tracking pushed into chat via SSE (`/api/events/orders`) | Done | EventSource stream |
+| **Bonus** | Voice ordering (Web Speech API), Hinglish, Group Orders (`/?group=CODE`), time-of-day suggestions | Done | `npm test` + live UI |
+
+---
+
+## Test Logins & Password Policy
+
+| Role | Email | Password | Profile |
+| --- | --- | --- | --- |
+| Seeded Demo User | `demo@twiggy.in` | `TwiggyDemo123!` | Bengaluru · `veg` · no `peanut` · ₹500 budget · 2 past orders |
+| Automated Eval Users | Dynamic via `POST /api/eval/token` | Auto-generated | Isolated fresh user matching `{ diet, allergens, city, budget }` |
+
+**Password Policy:** Signup and `POST /api/auth/change-password` require ≥8 chars, uppercase, lowercase, digit, symbol, and block common weak passwords; hashes use versioned `scrypt$16384$8$1$<salt>$<hash>` with timing-safe verification and a `429` throttle after 10 failed logins/min.
+
+---
+
+## AI Usage Log
+
+| Area | How AI Was Used | Human Verification / Guardrail |
+| --- | --- | --- |
+| Scaffolding & API design | Generated initial TypeScript Express server, SQLite schema, Zod schemas, and MCP tool registration using `@modelcontextprotocol/sdk`. | Verified exact required endpoints (`/api/eval/token`, `/mcp`) and all 8 tool names with automated integration tests. |
+| Frontend UI & assets | Built React + Vite + Vanilla CSS interface and generated editorial hero food photography (`web/public/hero-feast.jpg`). | Visually verified in browser across Auth, Genie chat, Tool Trace, Live Cart, Browse (`R007` sanitized), Profile password settings, and MCP Inspector. |
+| Security & eval debugging | Used AI to write the 40-intent M6 eval harness, diagnose Intent #1 regex misrouting (`R030`), and harden password hashing/policy. | Re-ran `npm run build`, `npm test` (7/7), and `npm run eval` (39/40 → 40/40, 0 violations) and audited git history for secrets. |
+| Runtime Genie agent | Default deterministic MCP engine runs with zero external API keys; optional live LLM adapter supports Gemini/Groq/OpenRouter. | All diet, allergen, closed-restaurant, confirmation ID, and `> ₹2,000` checks are enforced strictly in server code. |

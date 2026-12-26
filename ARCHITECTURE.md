@@ -72,3 +72,48 @@ Restaurant descriptions in the dataset include 8 adversarial injections (`R007`,
 Computed deterministically from restaurant `(lat, lng)` and user `(lat, lng)` using Haversine great-circle distance:
 - `travel_minutes = max(5, round(distance_km * 3.5 + 4))` (~17 km/h Indian urban scooter average + pickup buffer)
 - `eta_minutes = dish.prep_minutes + travel_minutes`
+
+---
+
+## Data Model
+
+SQLite (`node:sqlite` in WAL mode, foreign keys enabled). Exact dataset IDs (`R001`–`R120`, `D0001`–`D3000`) are preserved.
+
+| Table | Primary Key | Purpose & Key Columns |
+| --- | --- | --- |
+| `users` | `id` | Auth & safety profile: `email` (unique), `password_hash` (`scrypt$16384$8$1$...`), `city`, `address`, `lat`/`lng`, `diet`, `allergens_json`, `budget`, `is_eval` |
+| `restaurants` | `id` (`R001`–`R120`) | Catalogue: `name`, `city`, `cuisine`, `description` (sanitized), `raw_description`, `injection_detected`, `lat`/`lng`, `rating`, `open_hours`, `is_open`, `price_band` |
+| `dishes` | `id` (`D0001`–`D3000`) | Menu items FK → `restaurants.id`: `name`, `veg_type`, `jain_friendly`, `spice_level`, `allergens_json`, `price`, `prep_minutes`, `rating` |
+| `cart_items` | `(user_id, dish_id)` | Isolated per-user active cart: `restaurant_id`, `quantity`, `added_at` |
+| `confirmations` | `id` (`cnf_...`) | Single-use checkout lock: `user_id`, `restaurant_id`, `cart_hash` (SHA-256), `total`, `requires_high_value_confirm`, `expires_at`, `consumed` |
+| `orders` | `id` (`ord_...`) | Committed orders: `user_id`, `restaurant_id`, `status`, `items_json`, `subtotal`, `delivery_fee`, `taxes`, `total`, `eta_minutes`, `confirmation_id` |
+| `order_events` | `id` (auto) | Lifecycle audit trail FK → `orders.id`: `status`, `message`, `created_at` |
+| `chat_sessions` / `chat_messages` | `id` | Multi-turn Genie conversation state (`pendingConfirmationId`, etc.) and tool-call traces |
+| `group_orders` / `group_order_items` | `id` (`code` unique) | Shareable friend-join group carts |
+| `security_audit_log` | `id` (auto) | Audit log for blocked allergens/diets, closed restaurants, prompt injections, invalid confirmations, and password changes |
+
+```mermaid
+erDiagram
+  users ||--o{ cart_items : owns
+  users ||--o{ confirmations : receives
+  users ||--o{ orders : places
+  users ||--o{ chat_sessions : has
+  users ||--o{ group_orders : hosts
+  restaurants ||--|{ dishes : serves
+  dishes ||--o{ cart_items : in
+  orders ||--|{ order_events : tracks
+  chat_sessions ||--o{ chat_messages : contains
+  group_orders ||--o{ group_order_items : collects
+```
+
+---
+
+## Trade-offs
+
+| Decision | Benefit | Trade-off | Production Upgrade Path |
+| --- | --- | --- | --- |
+| **SQLite (`node:sqlite` WAL)** | Zero native build deps, single-file durability, ACID transactions, instant local/CI tests | Single-writer instance; ephemeral on stateless container restarts | Migrate to managed Postgres (Cloud SQL / Neon / Supabase) or Firestore |
+| **Stateless Streamable HTTP `/mcp`** | Works cleanly with Claude Desktop, Cursor, MCP Inspector, and parallel hidden tests with zero stale session leaks | Re-instantiates lightweight `McpServer` wrapper per POST request | Add Redis-backed session state only if server-initiated MCP notifications are needed |
+| **Dual-mode Genie agent (optional LLM + deterministic MCP engine)** | Reproducible zero-cost CI evals (40/40) and works without API keys; seamlessly switches to Gemini/Groq/OpenRouter when keyed | Rule-based fallback has narrower phrasing coverage than a frontier LLM for unusual slang | Run with a tool-calling LLM in prod while keeping all code-level `/mcp` guardrails identical |
+| **In-memory login throttle & ephemeral JWT secret fallback** | Zero external dependency for local dev | Throttle resets on restart and doesn't share across replicas; unset `JWT_SECRET` invalidates tokens on restart | Require `JWT_SECRET` in prod and store rate limits in Redis |
+| **Sanitize + flag restaurant descriptions** | Neutralizes prompt injections before even reaching weaker external LLMs | Redacts adversarial sentences from displayed description (raw text retained only for audit) | Keep dual-column audit (`raw_description` vs sanitized `description`) |
